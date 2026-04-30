@@ -107,8 +107,14 @@ class BakeryManagementSystem:
         print("-"*40)
         print("1. 创建烘焙记录")
         print("2. 查看所有烘焙记录")
-        print("3. 完成烘焙")
-        print("4. 更新烘焙记录")
+        print("3. 查看进行中的烘焙记录")
+        print("4. 查看已完成的烘焙记录")
+        print("5. 查看烘焙记录详情")
+        print("6. 完成烘焙")
+        print("7. 取消烘焙")
+        print("8. 更新烘焙记录")
+        print("9. 删除烘焙记录")
+        print("10. 查看烘焙统计")
         print("0. 返回主菜单")
         print("-"*40)
     
@@ -119,6 +125,9 @@ class BakeryManagementSystem:
         print("1. 登记损耗")
         print("2. 查看所有损耗记录")
         print("3. 查看某烘焙记录的损耗")
+        print("4. 按原因查询损耗记录")
+        print("5. 更新损耗记录")
+        print("6. 删除损耗记录")
         print("0. 返回主菜单")
         print("-"*40)
     
@@ -638,7 +647,7 @@ class BakeryManagementSystem:
                     print(f"  ID: {plan.id}, 计划号: {plan.plan_number}, 配方ID: {plan.recipe_id}, 计划数量: {plan.plan_quantity}")
                 
                 plan_id = self.get_input("请输入生产计划ID: ", input_type=int)
-                actual_quantity = self.get_input("请输入实际烘焙数量: ", input_type=int)
+                actual_quantity = self.get_input("请输入实际烘焙数量（必须大于0）: ", input_type=int)
                 operator = self.get_input("请输入操作人员（可选）: ", default="")
                 notes = self.get_input("请输入备注（可选）: ", default="")
                 
@@ -649,7 +658,7 @@ class BakeryManagementSystem:
                         operator=operator if operator else None,
                         notes=notes if notes else None
                     )
-                    print(f"\n烘焙记录创建成功！记录号: {record.record_number}")
+                    print(f"\n烘焙记录创建成功！记录号: {record.record_number}, 状态: {record.status}")
                 except Exception as e:
                     print(f"创建失败: {e}")
             
@@ -659,36 +668,128 @@ class BakeryManagementSystem:
                 if not records:
                     print("\n暂无烘焙记录")
                 else:
-                    print(f"\n{'ID':<5}{'记录号':<15}{'计划ID':<10}{'实际数量':<10}{'操作人员':<15}{'开始时间':<20}")
+                    print(f"\n{'ID':<5}{'记录号':<15}{'计划ID':<10}{'实际数量':<10}{'状态':<10}{'操作人员':<15}{'开始时间':<20}")
+                    print("-"*90)
+                    for record in records:
+                        start_time = record.baking_start_time.strftime('%Y-%m-%d %H:%M') if record.baking_start_time else '-'
+                        print(f"{record.id:<5}{record.record_number:<15}{record.production_plan_id:<10}{record.actual_quantity:<10}{record.status:<10}{record.operator or '-':<15}{start_time:<20}")
+            
+            elif choice == 3:
+                # 查看进行中的烘焙记录
+                records = self.baking_service.get_in_progress_records()
+                if not records:
+                    print("\n暂无进行中的烘焙记录")
+                else:
+                    print(f"\n进行中的烘焙记录:")
+                    print(f"{'ID':<5}{'记录号':<15}{'计划ID':<10}{'实际数量':<10}{'操作人员':<15}{'开始时间':<20}")
                     print("-"*80)
                     for record in records:
                         start_time = record.baking_start_time.strftime('%Y-%m-%d %H:%M') if record.baking_start_time else '-'
                         print(f"{record.id:<5}{record.record_number:<15}{record.production_plan_id:<10}{record.actual_quantity:<10}{record.operator or '-':<15}{start_time:<20}")
             
-            elif choice == 3:
+            elif choice == 4:
+                # 查看已完成的烘焙记录
+                records = self.baking_service.get_completed_records()
+                if not records:
+                    print("\n暂无已完成的烘焙记录")
+                else:
+                    print(f"\n已完成的烘焙记录:")
+                    print(f"{'ID':<5}{'记录号':<15}{'计划ID':<10}{'实际数量':<10}{'操作人员':<15}{'完成时间':<20}")
+                    print("-"*80)
+                    for record in records:
+                        end_time = record.baking_end_time.strftime('%Y-%m-%d %H:%M') if record.baking_end_time else '-'
+                        print(f"{record.id:<5}{record.record_number:<15}{record.production_plan_id:<10}{record.actual_quantity:<10}{record.operator or '-':<15}{end_time:<20}")
+            
+            elif choice == 5:
+                # 查看烘焙记录详情
+                record_id = self.get_input("请输入烘焙记录ID: ", input_type=int)
+                try:
+                    detail = self.baking_service.get_baking_record_detail(record_id)
+                    if not detail:
+                        print(f"\n记录ID {record_id} 不存在")
+                        continue
+                    
+                    print(f"\n{'='*60}")
+                    print(f"烘焙记录详情 - {detail['record_number']}")
+                    print(f"{'='*60}")
+                    print(f"ID: {detail['id']}")
+                    print(f"生产计划ID: {detail['production_plan_id']}")
+                    print(f"实际烘焙数量: {detail['actual_quantity']}")
+                    print(f"状态: {detail['status']}")
+                    print(f"操作人员: {detail['operator'] or '-'}")
+                    print(f"开始时间: {detail['baking_start_time'].strftime('%Y-%m-%d %H:%M') if detail['baking_start_time'] else '-'}")
+                    print(f"结束时间: {detail['baking_end_time'].strftime('%Y-%m-%d %H:%M') if detail['baking_end_time'] else '-'}")
+                    print(f"烘焙时长: {detail['baking_duration_minutes']} 分钟" if detail['baking_duration_minutes'] else '')
+                    print(f"总损耗数量: {detail['total_waste']}")
+                    print(f"损耗率: {detail['waste_rate']}%")
+                    print(f"已入库数量: {detail['total_finished']}")
+                    print(f"可用数量: {detail['available_quantity']}")
+                    print(f"备注: {detail['notes'] or '-'}")
+                    
+                    if detail['waste_records']:
+                        print(f"\n损耗记录:")
+                        print(f"{'ID':<5}{'损耗号':<15}{'数量':<10}{'原因':<20}{'日期':<12}")
+                        print("-"*65)
+                        for wr in detail['waste_records']:
+                            print(f"{wr['id']:<5}{wr['waste_number']:<15}{wr['waste_quantity']:<10}{wr['waste_reason']:<20}{str(wr['waste_date']):<12}")
+                    
+                    if detail['finished_products']:
+                        print(f"\n成品记录:")
+                        print(f"{'ID':<5}{'产品号':<15}{'入库数量':<10}{'当前库存':<10}{'单价':<10}{'状态':<10}")
+                        print("-"*65)
+                        for fp in detail['finished_products']:
+                            print(f"{fp['id']:<5}{fp['product_number']:<15}{fp['quantity']:<10}{fp['stock_quantity']:<10}{fp['unit_price']:<10}{fp['status']:<10}")
+                            
+                except Exception as e:
+                    print(f"查询失败: {e}")
+            
+            elif choice == 6:
                 # 完成烘焙
-                records = self.baking_service.get_all_baking_records()
-                unfinished = [r for r in records if r.baking_end_time is None]
+                records = self.baking_service.get_in_progress_records()
                 
-                if not unfinished:
-                    print("\n没有未完成的烘焙记录")
+                if not records:
+                    print("\n没有进行中的烘焙记录")
                     continue
                 
-                print(f"\n未完成的烘焙记录:")
-                for record in unfinished:
+                print(f"\n进行中的烘焙记录:")
+                for record in records:
                     print(f"  ID: {record.id}, 记录号: {record.record_number}, 计划ID: {record.production_plan_id}, 实际数量: {record.actual_quantity}")
                 
                 record_id = self.get_input("请输入要完成的烘焙记录ID: ", input_type=int)
                 try:
                     record = self.baking_service.finish_baking(record_id)
                     if record:
-                        print(f"\n烘焙已完成！记录 {record.record_number} 已标记完成时间")
+                        print(f"\n烘焙已完成！记录 {record.record_number} 状态已更新为'已完成'")
                     else:
                         print(f"\n记录ID {record_id} 不存在")
                 except Exception as e:
                     print(f"操作失败: {e}")
             
-            elif choice == 4:
+            elif choice == 7:
+                # 取消烘焙
+                records = self.baking_service.get_in_progress_records()
+                
+                if not records:
+                    print("\n没有进行中的烘焙记录")
+                    continue
+                
+                print(f"\n进行中的烘焙记录:")
+                for record in records:
+                    print(f"  ID: {record.id}, 记录号: {record.record_number}, 计划ID: {record.production_plan_id}, 实际数量: {record.actual_quantity}")
+                
+                record_id = self.get_input("请输入要取消的烘焙记录ID: ", input_type=int)
+                cancel_reason = self.get_input("请输入取消原因（可选）: ", default="")
+                
+                try:
+                    record = self.baking_service.cancel_baking(record_id, cancel_reason if cancel_reason else None)
+                    if record:
+                        print(f"\n烘焙已取消！记录 {record.record_number} 状态已更新为'已取消'")
+                    else:
+                        print(f"\n记录ID {record_id} 不存在")
+                except Exception as e:
+                    print(f"操作失败: {e}")
+            
+            elif choice == 8:
                 # 更新烘焙记录
                 record_id = self.get_input("请输入要更新的记录ID: ", input_type=int)
                 record = self.baking_service.get_baking_record_by_id(record_id)
@@ -696,21 +797,106 @@ class BakeryManagementSystem:
                     print(f"\n记录ID {record_id} 不存在")
                     continue
                 
-                print(f"\n当前信息: 实际数量={record.actual_quantity}, 操作人员={record.operator or '-'}")
-                print("（直接回车保持原值）")
+                print(f"\n当前信息:")
+                print(f"  实际数量: {record.actual_quantity}")
+                print(f"  操作人员: {record.operator or '-'}")
+                print(f"  状态: {record.status}")
+                print(f"  备注: {record.notes or '-'}")
                 
-                actual_quantity = self.get_input(f"新实际数量 [{record.actual_quantity}]: ", default=record.actual_quantity, input_type=int)
-                operator = self.get_input(f"新操作人员 [{record.operator or '-'}]: ", default=record.operator)
+                if record.status == '已完成':
+                    print("\n⚠️  注意：已完成的记录只能修改备注")
+                    notes = self.get_input(f"新备注（直接回车保持原值）: ", default=record.notes)
+                    try:
+                        updated = self.baking_service.update_baking_record(
+                            record_id,
+                            notes=notes
+                        )
+                        print(f"\n烘焙记录更新成功！")
+                    except Exception as e:
+                        print(f"更新失败: {e}")
+                else:
+                    print("\n（直接回车保持原值）")
+                    actual_quantity = self.get_input(f"新实际数量 [{record.actual_quantity}]: ", default=record.actual_quantity, input_type=int)
+                    operator = self.get_input(f"新操作人员 [{record.operator or '-'}]: ", default=record.operator)
+                    notes = self.get_input(f"新备注 [{record.notes or '-'}]: ", default=record.notes)
+                    
+                    try:
+                        updated = self.baking_service.update_baking_record(
+                            record_id,
+                            actual_quantity=actual_quantity,
+                            operator=operator if operator else None,
+                            notes=notes if notes else None
+                        )
+                        print(f"\n烘焙记录更新成功！")
+                    except Exception as e:
+                        print(f"更新失败: {e}")
+            
+            elif choice == 9:
+                # 删除烘焙记录
+                record_id = self.get_input("请输入要删除的记录ID: ", input_type=int)
+                force = self.get_input("是否强制删除关联数据（损耗/成品）? (y/n): ")
                 
                 try:
-                    updated = self.baking_service.update_baking_record(
-                        record_id,
-                        actual_quantity=actual_quantity,
-                        operator=operator if operator else None
+                    success, message = self.baking_service.delete_baking_record(
+                        record_id, 
+                        force=(force.lower() == 'y')
                     )
-                    print(f"\n烘焙记录更新成功！")
+                    if success:
+                        print(f"\n删除成功！")
+                    else:
+                        print(f"\n删除失败: {message}")
                 except Exception as e:
-                    print(f"更新失败: {e}")
+                    print(f"删除失败: {e}")
+            
+            elif choice == 10:
+                # 查看烘焙统计
+                print("\n请选择统计时间段:")
+                print("1. 全部时间")
+                print("2. 指定日期范围")
+                
+                period_choice = self.get_input("请选择: ", input_type=int, default=1)
+                
+                start_date = None
+                end_date = None
+                
+                if period_choice == 2:
+                    start_str = self.get_input("请输入开始日期 (YYYY-MM-DD): ")
+                    end_str = self.get_input("请输入结束日期 (YYYY-MM-DD): ")
+                    try:
+                        start_date = datetime.strptime(start_str, '%Y-%m-%d').date()
+                        end_date = datetime.strptime(end_str, '%Y-%m-%d').date()
+                    except Exception as e:
+                        print(f"日期格式错误: {e}")
+                        continue
+                
+                try:
+                    stats = self.baking_service.get_baking_statistics(start_date, end_date)
+                    
+                    print(f"\n{'='*60}")
+                    print(f"烘焙统计报表")
+                    print(f"{'='*60}")
+                    print(f"统计范围: {stats['period']['start_date'] or '全部'} 至 {stats['period']['end_date'] or '全部'}")
+                    print(f"\n【汇总数据】")
+                    print(f"  总烘焙记录数: {stats['summary']['total_records']}")
+                    print(f"  总烘焙数量: {stats['summary']['total_quantity']}")
+                    print(f"  总损耗数量: {stats['summary']['total_waste_quantity']}")
+                    print(f"  损耗率: {stats['summary']['waste_rate']}%")
+                    print(f"  平均烘焙时长: {stats['summary']['avg_baking_time_minutes']} 分钟")
+                    
+                    print(f"\n【状态分布】")
+                    print(f"  进行中: {stats['status_breakdown']['in_progress']}")
+                    print(f"  已完成: {stats['status_breakdown']['completed']}")
+                    print(f"  已取消: {stats['status_breakdown']['cancelled']}")
+                    
+                    if stats['waste_by_reason']:
+                        print(f"\n【损耗原因统计】")
+                        print(f"{'原因':<20}{'次数':<10}{'数量':<10}")
+                        print("-"*40)
+                        for reason, data in stats['waste_by_reason'].items():
+                            print(f"{reason:<20}{data['count']:<10}{data['quantity']:<10}")
+                            
+                except Exception as e:
+                    print(f"统计失败: {e}")
             
             else:
                 print("\n无效选项，请重新选择")
@@ -733,10 +919,10 @@ class BakeryManagementSystem:
                 
                 print(f"\n可用烘焙记录:")
                 for record in records:
-                    print(f"  ID: {record.id}, 记录号: {record.record_number}, 实际数量: {record.actual_quantity}")
+                    print(f"  ID: {record.id}, 记录号: {record.record_number}, 实际数量: {record.actual_quantity}, 状态: {record.status}")
                 
                 baking_record_id = self.get_input("请输入烘焙记录ID: ", input_type=int)
-                waste_quantity = self.get_input("请输入损耗数量: ", input_type=int)
+                waste_quantity = self.get_input("请输入损耗数量（必须大于0）: ", input_type=int)
                 waste_reason = self.get_input("请输入损耗原因: ")
                 notes = self.get_input("请输入备注（可选）: ", default="")
                 
@@ -775,6 +961,67 @@ class BakeryManagementSystem:
                     print("-"*70)
                     for waste in wastes:
                         print(f"{waste.id:<5}{waste.waste_number:<15}{waste.waste_quantity:<10}{waste.waste_reason:<20}{str(waste.waste_date):<12}")
+            
+            elif choice == 4:
+                # 按原因查询损耗记录
+                keyword = self.get_input("请输入损耗原因关键词: ")
+                wastes = self.baking_service.get_waste_records_by_reason(keyword)
+                
+                if not wastes:
+                    print(f"\n没有找到包含关键词 '{keyword}' 的损耗记录")
+                else:
+                    print(f"\n包含关键词 '{keyword}' 的损耗记录:")
+                    print(f"{'ID':<5}{'损耗号':<15}{'烘焙记录ID':<12}{'损耗数量':<10}{'损耗原因':<20}{'损耗日期':<12}")
+                    print("-"*80)
+                    for waste in wastes:
+                        print(f"{waste.id:<5}{waste.waste_number:<15}{waste.baking_record_id:<12}{waste.waste_quantity:<10}{waste.waste_reason:<20}{str(waste.waste_date):<12}")
+            
+            elif choice == 5:
+                # 更新损耗记录
+                waste_id = self.get_input("请输入要更新的损耗记录ID: ", input_type=int)
+                waste = self.baking_service.get_waste_record_by_id(waste_id)
+                
+                if not waste:
+                    print(f"\n损耗记录ID {waste_id} 不存在")
+                    continue
+                
+                print(f"\n当前信息:")
+                print(f"  损耗数量: {waste.waste_quantity}")
+                print(f"  损耗原因: {waste.waste_reason}")
+                print(f"  损耗日期: {waste.waste_date}")
+                print(f"  备注: {waste.notes or '-'}")
+                print("\n（直接回车保持原值）")
+                
+                waste_quantity = self.get_input(f"新损耗数量 [{waste.waste_quantity}]: ", default=waste.waste_quantity, input_type=int)
+                waste_reason = self.get_input(f"新损耗原因 [{waste.waste_reason}]: ", default=waste.waste_reason)
+                notes = self.get_input(f"新备注 [{waste.notes or '-'}]: ", default=waste.notes)
+                
+                try:
+                    updated = self.baking_service.update_waste_record(
+                        waste_id,
+                        waste_quantity=waste_quantity,
+                        waste_reason=waste_reason,
+                        notes=notes if notes else None
+                    )
+                    if updated:
+                        print(f"\n损耗记录更新成功！")
+                except Exception as e:
+                    print(f"更新失败: {e}")
+            
+            elif choice == 6:
+                # 删除损耗记录
+                waste_id = self.get_input("请输入要删除的损耗记录ID: ", input_type=int)
+                confirm = self.get_input(f"确认删除损耗记录ID {waste_id}? (y/n): ")
+                
+                if confirm.lower() == 'y':
+                    try:
+                        success, message = self.baking_service.delete_waste_record(waste_id)
+                        if success:
+                            print(f"\n删除成功！")
+                        else:
+                            print(f"\n删除失败: {message}")
+                    except Exception as e:
+                        print(f"删除失败: {e}")
             
             else:
                 print("\n无效选项，请重新选择")

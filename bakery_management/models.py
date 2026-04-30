@@ -129,6 +129,7 @@ class BakingRecord(Base):
     baking_start_time = Column(DateTime, nullable=False)  # 烘焙开始时间
     baking_end_time = Column(DateTime, nullable=True)  # 烘焙结束时间
     operator = Column(String(50), nullable=True)  # 操作人员
+    status = Column(String(20), default='进行中')  # 状态：进行中、已完成、已取消
     notes = Column(Text, nullable=True)  # 备注
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
